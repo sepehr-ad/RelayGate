@@ -1,0 +1,356 @@
+<div xmlns:ac="http://atlassian.com/content" dir="rtl">
+<h1 style="text-align:right;direction:rtl">راهنمای مدیریت RelayGate</h1>
+<ac:structured-macro ac:name="info" ac:schema-version="1"><ac:rich-text-body><p style="text-align:right;direction:rtl">مبنای راهنما نسخهٔ 1.0.10 است. مقادیر نمونه را با تنظیمات محیط خود جایگزین کنید.</p></ac:rich-text-body></ac:structured-macro>
+<ac:structured-macro ac:name="toc" ac:schema-version="1" />
+<p style="text-align:right;direction:rtl">نسخهٔ مبنا: <span dir="ltr">1.0.10</span>. در همهٔ مثال‌ها، <span dir="ltr">gateway.example.com</span>، IPها، شمارهٔ موبایل و شناسهٔ قالب را با مقادیر محیط خود جایگزین کنید.</p>
+<h2 style="text-align:right;direction:rtl">۱ محصول در یک نگاه</h2>
+<p style="text-align:right;direction:rtl">RelayGate یک درگاه برای اتصال سامانه‌های داخلی به API پنل‌های پیامک است. هر سامانه با کلید خودش یک Route را صدا می‌زند؛ Route پنل مقصد، روش HTTP، مسیر و مقادیر ثابت را تعیین می‌کند. کلید واقعی پنل پیامک فقط در RelayGate نگه‌داری و هنگام ارسال به درخواست افزوده می‌شود.</p>
+<p style="text-align:right;direction:rtl">محصول با Docker Compose اجرا می‌شود: Nginx برای ورودی، Backend برای پردازش، Frontend برای پنل و PostgreSQL برای تنظیمات و سوابق. اسکریپت Bash نصب را آماده و کانتینرها را اجرا می‌کند.</p>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">بخش</p></th>
+<th><p style="text-align:right;direction:rtl">آدرس و کارکرد</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">API برای سامانه‌ها</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://gateway.example.com/v1/routes/ROUTE_SLUG</span> روی پورت ۴۴۳</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">پنل ادمین</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://gateway.example.com:9443</span>؛ فقط IPهای مجاز مدیریت</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">محل فایل‌های نصب</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">/srv/relaygate</span> روی سرور</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">روی ۴۴۳ مسیر ورود و API مدیریت منتشر نمی‌شود. پورت ۹۴۴۳ برای GUI و API مدیریت است؛ آن را در فایروال نیز به شبکهٔ مدیریت محدود کنید. ساخت Provider، Client و Route در GUI انجام می‌شود.</p>
+<h3 style="text-align:right;direction:rtl">پیش‌نیاز نصب</h3>
+<p style="text-align:right;direction:rtl">Ubuntu 22.04 یا جدیدتر، حداقل ۴ گیگابایت فضای آزاد، ۲ گیگابایت RAM (۴ گیگابایت پیشنهاد شده)، رکورد DNS برای دامنه، گواهی PEM/full chain و private key منطبق با همان دامنه لازم است. برای نصب آنلاین، دسترسی به مخازن Docker، PyPI و npm لازم است؛ در زمان اجرا نیز خروجی HTTPS به پنل مقصد نیاز دارید.</p>
+<p style="text-align:right;direction:rtl">IP زمان نصب باید واقعاً روی سرور تنظیم شده باشد. این IP محل bind شدن پورت‌های ورودی است؛ اتصال Backend به PostgreSQL با نام داخلی Docker یعنی <span dir="ltr">postgres:5432</span> انجام می‌شود.</p>
+<h2 style="text-align:right;direction:rtl">۲ نصب محصول</h2>
+<p style="text-align:right;direction:rtl">آرشیو نسخه را روی سرور قرار دهید. از مسیر حاوی فایل <span dir="ltr">RelayGate-1.0.10.tar.gz</span> اجرا کنید:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo tar -xzf RelayGate-1.0.10.tar.gz -C /srv
+cd /srv/relaygate-1.0.10]]></ac:plain-text-body></ac:structured-macro>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">وضعیت ماشین</p></th>
+<th><p style="text-align:right;direction:rtl">دستور نصب</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">پورت‌های ۸۰ و ۴۴۳ آزاد؛ بدون Nginx روی میزبان</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">sudo ./scripts/install.sh --mode standalone</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">Nginx میزبان از قبل ۴۴۳ را گرفته است</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">sudo ./scripts/install.sh --mode reverse-proxy</span></p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">در نصب مستقل، پورت‌های ۸۰ و ۴۴۳ روی IP سرور و مدیریت روی همان IP با پورت ۹۴۴۳ باز می‌شوند. در حالت Reverse proxy، پورت‌های داخلی به‌طور پیش‌فرض <span dir="ltr">127.0.0.1:8080</span> و <span dir="ltr">127.0.0.1:8443</span> هستند؛ نصب‌کننده Virtual Host دامنه را در Nginx میزبان ایجاد، تست و reload می‌کند. پنل مدیریت همچنان روی IP مدیریتی و پورت ۹۴۴۳ در دسترس است.</p>
+<h3 style="text-align:right;direction:rtl">پاسخ‌هایی که نصب‌کننده می‌خواهد</h3>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">پرسش نصب‌کننده</p></th>
+<th><p style="text-align:right;direction:rtl">چه مقداری وارد شود</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Deployment mode</span></p></td>
+<td><p style="text-align:right;direction:rtl">با دستور بالا مشخص می‌شود؛ بدون گزینه، <span dir="ltr">standalone</span> پیش‌فرض است.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Public/service bind IPv4</span> یا <span dir="ltr">Internal bind IPv4</span></p></td>
+<td><p style="text-align:right;direction:rtl">در حالت مستقل IP واقعی سرور؛ در حالت Nginx همان ماشین معمولاً <span dir="ltr">127.0.0.1</span>.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Management bind IPv4</span></p></td>
+<td><p style="text-align:right;direction:rtl">IP همان ماشین که پنل مدیریت روی آن باز شود؛ در حالت مستقل معمولاً Enter برای همان IP سرویس.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Management allowed IPv4/CIDR</span></p></td>
+<td><p style="text-align:right;direction:rtl">IP مبدأ واقعی ادمین، مثلاً <span dir="ltr">192.168.10.25/32</span>؛ چند مورد با ویرگول.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Gateway FQDN</span></p></td>
+<td><p style="text-align:right;direction:rtl">نام DNS مانند <span dir="ltr">gateway.example.com</span> که در گواهی TLS نیز وجود دارد.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">TLS certificate path</span> و <span dir="ltr">TLS private key path</span></p></td>
+<td><p style="text-align:right;direction:rtl">مسیر کامل فایل full chain و کلید خصوصی منطبق با آن روی میزبان.</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">نصب‌کننده وجود IP روی ماشین، آزاد بودن پورت‌ها، اعتبار و تطابق گواهی، Docker و دسترسی شبکه را بررسی می‌کند. اگر Docker و Compose v2 نصب نباشند، در نصب آنلاین آن‌ها را روی Ubuntu نصب می‌کند. در صورت توقف، مرحله، شمارهٔ خط و مسیر لاگ را چاپ می‌کند.</p>
+<h2 style="text-align:right;direction:rtl">۳ رمز اولیه، ورود اول و سلامت نصب</h2>
+<p style="text-align:right;direction:rtl">در زمان نصب هیچ رمزی تایپ نمی‌کنید. نصب‌کننده چهار secret را در <span dir="ltr">/srv/relaygate/secrets/</span> می‌سازد؛ اگر فایل‌های نصب قبلی موجود باشند، آن‌ها را حفظ می‌کند. این پوشه را فقط به ادمین‌های مجاز سرور بسپارید.</p>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">فایل یا مقدار</p></th>
+<th><p style="text-align:right;direction:rtl">کاربرد و اقدام ادمین</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">initial_admin_password</span></p></td>
+<td><p style="text-align:right;direction:rtl">رمز اولیهٔ کاربر <span dir="ltr">admin</span>؛ در پایان نصب نیز در خروجی و لاگ نصب چاپ می‌شود.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">database_password</span></p></td>
+<td><p style="text-align:right;direction:rtl">رمز اتصال PostgreSQL؛ برای ورود به GUI استفاده نمی‌شود.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">master_key</span></p></td>
+<td><p style="text-align:right;direction:rtl">کلید رمزگشایی Credential پنل‌ها؛ باید همراه دیتابیس پشتیبان‌گیری شود.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">session_secret</span></p></td>
+<td><p style="text-align:right;direction:rtl">امضای نشست‌های ورود؛ در GUI وارد نمی‌شود.</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">برای ورود اول، از IP مجاز مدیریت آدرس زیر را باز کنید؛ نام کاربری <span dir="ltr">admin</span> است. رمز اولیه را از خروجی پایان نصب بگیرید. اگر خروجی را ندارید، ادمین میزبان می‌تواند فایل <span dir="ltr">initial_admin_password</span> را بدون ارسال آن به دیگران بررسی کند:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">text</ac:parameter><ac:plain-text-body><![CDATA[https://gateway.example.com:9443
+sudo cat /srv/relaygate/secrets/initial_admin_password]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">این فایل رمز آغازین را نگه می‌دارد؛ پس از تغییر رمز در GUI، فایل به‌طور خودکار رمز جدید را نشان نمی‌دهد. خود رمز آغازین در لاگ نصب نیز چاپ شده است؛ دسترسی به <span dir="ltr">/var/log/relaygate/</span> و خروجی نصب را محدود نگه دارید.</p>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Security</span> بخش <span dir="ltr">Administrator password</span>، رمز فعلی و یک رمز جدیدِ حداقل ۱۲ کاراکتری وارد کنید. سپس <span dir="ltr">Set up OTP</span> را بزنید، QR را با Authenticator اسکن کنید و کد شش‌رقمی را تأیید کنید. این OTP از نوع TOTP است و پیامک نیست.</p>
+<p style="text-align:right;direction:rtl">برای بررسی وضعیت پس از نصب و دیدن مرحلهٔ خطای احتمالی:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo gatewayctl status
+sudo gatewayctl health
+sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">لاگ نصب زیر <span dir="ltr">/var/log/relaygate/</span> است. <span dir="ltr">gatewayctl diagnose</span> وضعیت منابع، پورت‌ها، Docker، DNS و سرویس‌ها را بررسی می‌کند. Provider API key هنگام نصب گرفته نمی‌شود؛ بعد از ورود در GUI ثبت می‌شود.</p>
+<h2 style="text-align:right;direction:rtl">۴ ساخت هویت سامانهٔ مبدا</h2>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Clients</span> گزینهٔ <span dir="ltr">Add client</span> را بزنید. برای هر سامانه یک Client مستقل بسازید؛ مثلاً <span dir="ltr">n8n-prod</span>. در <span dir="ltr">Allowed IPs or CIDRs</span>، IP خروجی واقعی سامانه را وارد کنید؛ هر ورودی در یک خط. خالی گذاشتن این بخش یعنی نبود محدودیت IP در سطح Client.</p>
+<p style="text-align:right;direction:rtl">کلید پس از ساخت فقط یک بار نمایش داده می‌شود. آن را در محل نگه‌داری امن Credentialهای سامانه ذخیره کنید. این کلید با API key پنل پیامک متفاوت است و در Header زیر به RelayGate ارسال می‌شود:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">text</ac:parameter><ac:plain-text-body><![CDATA[X-Gateway-Key: CLIENT_KEY]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">گزینهٔ <span dir="ltr">Rotate key</span> کلید قبلی را بلافاصله باطل می‌کند؛ پس کلید جدید را در سامانهٔ مبدا نیز جایگزین کنید. برای توقف موقت دسترسی، از <span dir="ltr">Edit</span> و غیرفعال‌کردن Client استفاده کنید.</p>
+<h2 style="text-align:right;direction:rtl">۵ تعریف پنل پیامک</h2>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Providers</span> گزینهٔ <span dir="ltr">Add provider</span> را بزنید. جدول زیر نمونهٔ Msgway بر اساس درخواست آزموده‌شده در این پروژه است. اعتبار کلید، شناسهٔ قالب و مجوز ارسال را در حساب خود پنل بررسی کنید.</p>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">فیلد در GUI</p></th>
+<th><p style="text-align:right;direction:rtl">مقدار برای Msgway</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Name</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Base URL</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://api.msgway.com</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">API credential</span></p></td>
+<td><p style="text-align:right;direction:rtl">API key پنل پیامک؛ فقط در همین فیلد</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Credential placement</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">HTTP header</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Header name</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">apiKey</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Credential prefix</span></p></td>
+<td><p style="text-align:right;direction:rtl">کاملاً خالی؛ عبارت <span dir="ltr">Bearer</span> را پاک کنید</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Success response field</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">status</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Expected value</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">success</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Message ID response field</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">referenceID</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Allow a private-network upstream</span></p></td>
+<td><p style="text-align:right;direction:rtl">برای این پنل اینترنتی خاموش</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Provider enabled</span></p></td>
+<td><p style="text-align:right;direction:rtl">روشن</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Static headers (JSON)</span> مقدار زیر را وارد کنید:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">json</ac:parameter><ac:plain-text-body><![CDATA[{ "accept-language": "fa" }]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">نام Header را دقیق وارد کنید. کلید را داخل <span dir="ltr">Static headers</span> قرار ندهید. نوع محتوا یا <span dir="ltr">Content-Type</span> با قالب درخواست در Route تعیین می‌شود.</p>
+<p style="text-align:right;direction:rtl">دکمهٔ <span dir="ltr">Validate</span> فقط ساختار تنظیمات را کنترل می‌کند؛ اعتبار API key و ارسال واقعی را تأیید نمی‌کند. برای آزمون اتصال باید Route را فراخوانی کنید.</p>
+<h3 style="text-align:right;direction:rtl">تنظیم پنل‌های دیگر</h3>
+<p style="text-align:right;direction:rtl">Base URL باید HTTPS باشد. اگر پنل از <span dir="ltr">Authorization: Bearer TOKEN</span> استفاده می‌کند، نام Header را <span dir="ltr">Authorization</span> و پیشوند را <span dir="ltr">Bearer </span> با یک فاصله در انتها بگذارید. برای کلید در Query از <span dir="ltr">Query parameter</span> و برای کلید در URL از <span dir="ltr">Route path placeholder</span> و جای‌نگهدار <span dir="ltr">{{credential}}</span> در مسیر Route استفاده کنید.</p>
+<p style="text-align:right;direction:rtl">خالی بودن فیلد موفقیت یعنی تصمیم فقط بر اساس HTTP انجام می‌شود. اگر پنل داخل پاسخ JSON نتیجه دارد، فیلد و مقدار موفقیت را تنظیم کنید تا پاسخ HTTP 200 همراه با خطای پنل، موفق محسوب نشود.</p>
+<h2 style="text-align:right;direction:rtl">۶ ساخت مسیر ارسال</h2>
+<p style="text-align:right;direction:rtl">پس از ساخت Provider و Client، در <span dir="ltr">Routes</span> گزینهٔ <span dir="ltr">Create route</span> را انتخاب کنید. هر Route فقط به یک Provider مشخص وصل است؛ مسیر جایگزین خودکار وجود ندارد.</p>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">فیلد در GUI</p></th>
+<th><p style="text-align:right;direction:rtl">مقدار نمونه</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Display name</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway template SMS</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Route slug</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">msgway-template-sms</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Client</span></p></td>
+<td><p style="text-align:right;direction:rtl">Client ساخته‌شده برای <span dir="ltr">n8n-prod</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Provider</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">HTTP method</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">POST</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Provider request format</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">JSON body</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Upstream path</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">/send</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Recipient input field</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">mobile</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Gateway response</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Standard JSON</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Route enabled</span></p></td>
+<td><p style="text-align:right;direction:rtl">روشن</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Input mapping (JSON)</span>، کلید سمت چپ نام فیلد ورودی سامانه و مقدار سمت راست نام فیلد پنل است:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">json</ac:parameter><ac:plain-text-body><![CDATA[{
+  "mobile": "mobile",
+  "params": "params"
+}]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Fixed values (JSON)</span> مقادیر ثابت این مسیر را قرار دهید:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">json</ac:parameter><ac:plain-text-body><![CDATA[{
+  "method": "sms",
+  "templateID": 22218
+}]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">عدد <span dir="ltr">22218</span> شناسهٔ قالب مثال است؛ شناسهٔ قالب مجاز حساب خود را بگذارید. برای فیلدهای ثابت، Mapping هم‌نام تعریف نکنید؛ در نسخهٔ فعلی Mapping می‌تواند مقدار ثابت هم‌نام را بازنویسی کند.</p>
+<p style="text-align:right;direction:rtl">Mapping فقط نام فیلدهای سطح اول را تغییر می‌دهد. آرایهٔ <span dir="ltr">params</span> در JSON به‌صورت آرایه منتقل می‌شود. ترتیب اعضا باید با ترتیب پارامترهای قالب پیامک یکسان باشد. فیلد ورودیِ جاافتاده فقط در لاگ مشخص می‌شود؛ الزام وجود و نوع همهٔ فیلدها به‌صورت عمومی پیاده نشده است.</p>
+<h2 style="text-align:right;direction:rtl">۷ آزمون از n8n</h2>
+<p style="text-align:right;direction:rtl">یک Node از نوع <span dir="ltr">HTTP Request</span> بسازید. کلید داخلی Client را از Credential امن n8n تأمین کنید؛ API key پنل پیامک نباید در این Node قرار بگیرد.</p>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">تنظیم</p></th>
+<th><p style="text-align:right;direction:rtl">مقدار</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Method</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">POST</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">URL</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://gateway.example.com/v1/routes/msgway-template-sms</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">نام Header احراز هویت</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">X-Gateway-Key</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">مقدار Header احراز هویت</p></td>
+<td><p style="text-align:right;direction:rtl">کلید کامل Client با پیشوند <span dir="ltr">rg_</span>؛ بدون <span dir="ltr">Bearer</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">نوع بدنه</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">JSON</span></p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Content-Type</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">application/json</span></p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">بدنهٔ تست را به‌صورت یک JSON object وارد کنید. شماره، متن و تعداد پارامترها را متناسب با قالب خود تغییر دهید:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">json</ac:parameter><ac:plain-text-body><![CDATA[{
+  "mobile": "+989121234567",
+  "params": ["test", "1405/04/10", "30"]
+}]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">Node را یک بار اجرا کنید. در پاسخ موفقِ مثال Msgway باید <span dir="ltr">success</span> برابر <span dir="ltr">true</span>، مقدار <span dir="ltr">response_check</span> برابر <span dir="ltr">matched</span> و <span dir="ltr">provider_message_id</span> حاوی شناسهٔ مرجع پنل باشد. مقدار <span dir="ltr">request_id</span> را برای پیگیری در RelayGate نگه دارید.</p>
+<p style="text-align:right;direction:rtl">موفقیت Gateway یعنی پاسخ پنل با معیار تعیین‌شده مطابق بوده است. رسیدن پیامک به گوشی را با شمارهٔ تست یا گزارش تحویل خود پنل بررسی کنید؛ HTTP 200 به‌تنهایی تحویل پیامک را ثابت نمی‌کند.</p>
+<h2 style="text-align:right;direction:rtl">۸ خواندن داشبورد و لاگ</h2>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Overview</span> بازهٔ ۲۴ ساعت، ۷ روز، ۳۰ روز یا <span dir="ltr">All time</span> را انتخاب کنید. شمارنده‌ها مربوط به همان بازه‌اند؛ جدول آخرین درخواست‌ها و صفحهٔ لاگ تاریخچهٔ بیشتری نشان می‌دهند. <span dir="ltr">All time</span> فقط سوابقی را شامل می‌شود که هنوز نگه‌داری شده‌اند. صفحه هر ۳۰ ثانیه تازه می‌شود؛ برای مشاهدهٔ فوری، <span dir="ltr">Refresh</span> را بزنید.</p>
+<p style="text-align:right;direction:rtl">نرخ موفقیت از درخواست‌های ثبت‌شده محاسبه می‌شود. عدد <span dir="ltr">Failed</span> شامل موارد ناموفق و ردشده است. Latency زمان پردازش درخواست در Gateway تا دریافت نتیجهٔ پنل است؛ زمان رسیدن SMS به گوشی نیست. در بازهٔ بدون درخواست، درصد و میانگین زمان با خط تیره نمایش داده می‌شوند.</p>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Request logs</span> با <span dir="ltr">request_id</span> جست‌وجو و روی <span dir="ltr">Inspect</span> کلیک کنید. این صفحه تا ۲۵۰ درخواست اخیر را می‌آورد؛ جست‌وجوی GUI روی همین مجموعه انجام می‌شود. <span dir="ltr">Audit trail</span> تغییرات مدیریتی ثبت‌شده، مانند ساخت، ویرایش، حذف و چرخش کلید را نشان می‌دهد.</p>
+<p style="text-align:right;direction:rtl">نگه‌داری پیش‌فرض لاگ درخواست‌ها ۹۰ روز و رویدادهای مدیریتی ۳۶۵ روز است. زمان نمایش‌داده‌شده در GUI از منطقهٔ زمانی مرورگر پیروی می‌کند.</p>
+<h2 style="text-align:right;direction:rtl">۹ عیب‌یابی درخواست‌ها</h2>
+<table dir="rtl" style="direction:rtl;text-align:right"><tbody>
+<tr>
+<th><p style="text-align:right;direction:rtl">خطا یا نشانه</p></th>
+<th><p style="text-align:right;direction:rtl">اقدام ادمین</p></th>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Invalid client credential</span></p></td>
+<td><p style="text-align:right;direction:rtl">نام Header باید <span dir="ltr">X-Gateway-Key</span> و مقدار آن کلید Client متصل به همین Route باشد. چرخش کلید یا کپی ناقص را بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Source IP is not allowed</span></p></td>
+<td><p style="text-align:right;direction:rtl">IP ثبت‌شده در <span dir="ltr">Source IP</span> لاگ را با <span dir="ltr">Allowed IPs or CIDRs</span> مقایسه کنید؛ مبدا ممکن است از NAT خارج شود.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Route not found</span></p></td>
+<td><p style="text-align:right;direction:rtl">دامنه، پورت ۴۴۳، slug و روشن‌بودن Route، Client و Provider را بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">PROVIDER_RESPONSE_MISMATCH</span></p></td>
+<td><p style="text-align:right;direction:rtl">پنل پاسخ داده اما نتیجه با مقدار موفقیت تطبیق ندارد. قالب، ورودی‌ها و گزارش خود پنل را بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">PROVIDER_RESPONSE_MISSING_FIELD</span></p></td>
+<td><p style="text-align:right;direction:rtl">فیلد نتیجه در پاسخ پنل نیست؛ نام فیلد یا مسیر JSON در Provider را اصلاح کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">PROVIDER_RESPONSE_INVALID_JSON</span></p></td>
+<td><p style="text-align:right;direction:rtl">پنل JSON معتبر و قابل بررسی برنگردانده است؛ مسیر API و پاسخ واقعی پنل را بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">PROVIDER_TIMEOUT</span> یا <span dir="ltr">PROVIDER_UNREACHABLE</span></p></td>
+<td><p style="text-align:right;direction:rtl">DNS، خروجی HTTPS، فایروال، اعتبار TLS و دسترس‌پذیری پنل را بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">شماره یا ورودی در لاگ خالی است</p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Recipient input field</span> و <span dir="ltr">Input mapping</span> را با نام دقیق فیلدهای ورودی مقایسه کنید. در <span dir="ltr">Inspect</span>، ورودی‌های جاافتاده را ببینید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl">آمار صفر است ولی لاگ وجود دارد</p></td>
+<td><p style="text-align:right;direction:rtl">بازه را روی ۷ روز یا <span dir="ltr">All time</span> بگذارید و <span dir="ltr">Refresh</span> بزنید. زمان ثبت لاگ را هم بررسی کنید.</p></td>
+</tr>
+<tr>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">[object Object]</span> در Dashboard نسخهٔ 1.0.9</p></td>
+<td><p style="text-align:right;direction:rtl">اصلاح نسخهٔ 1.0.10 را اعمال کنید و مرورگر را با <span dir="ltr">Ctrl+Shift+R</span> تازه کنید.</p></td>
+</tr>
+</tbody></table>
+<p style="text-align:right;direction:rtl">لاگ GUI مقدار پیام، OTP، Credential یا پاسخ خام پنل را ذخیره نمی‌کند. برای بررسی ساختار، <span dir="ltr">Incoming fields</span>، <span dir="ltr">Provider fields</span> و <span dir="ltr">Missing mapped inputs</span> را مقایسه کنید. اگر پنل درخواست را پذیرفته ولی پیامک نرسیده، با شناسهٔ مرجع در خود پنل پیگیری کنید.</p>
+<h3 style="text-align:right;direction:rtl">دستورهای سرویس</h3>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo gatewayctl status
+sudo gatewayctl health
+sudo gatewayctl diagnose
+sudo gatewayctl logs 100]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">دستور آخر لاگ کانتینرها را دنبال می‌کند؛ با <span dir="ltr">Ctrl+C</span> از نمایش خارج شوید. در حالت عادی هر چهار کانتینر باید در حال اجرا و سالم باشند. گزارش تشخیص را پیش از ارسال به دیگران از نظر اطلاعات حساس بررسی کنید.</p>
+<h2 style="text-align:right;direction:rtl">۱۰ تغییر و نگه‌داری تنظیمات</h2>
+<p style="text-align:right;direction:rtl">برای تغییر تنظیمات از <span dir="ltr">Edit</span> استفاده کنید. در ویرایش Provider، خالی گذاشتن <span dir="ltr">API credential</span> کلید فعلی را حفظ می‌کند. برای چرخش کلید پنل، کلید جدید را همان‌جا ثبت و یک درخواست واقعی تست کنید. تغییر Provider روی همهٔ Routeهای متصل به آن اثر دارد.</p>
+<p style="text-align:right;direction:rtl">Slug در ویرایش Route ثابت می‌ماند. برای تغییر URL، Route جدید بسازید و مبدا را منتقل کنید. برای حذف Provider یا Client ابتدا Routeهای وابسته را حذف کنید. حذف Route سوابق درخواست‌ها را پاک نمی‌کند.</p>
+<h2 style="text-align:right;direction:rtl">۱۱ بکاپ و بازیابی</h2>
+<p style="text-align:right;direction:rtl">قبل از ارتقا و طبق برنامهٔ پشتیبان‌گیری سازمان، بکاپ دیتابیس بگیرید:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo gatewayctl backup]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">فایل فشردهٔ SQL در مسیر زیر ساخته می‌شود. این دستور فقط دیتابیس را بکاپ می‌گیرد:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">text</ac:parameter><ac:plain-text-body><![CDATA[/srv/relaygate/backups/]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">برای بازیابی کامل، علاوه بر dump دیتابیس، پوشهٔ <span dir="ltr">secrets</span>، فایل <span dir="ltr">.env</span>، گواهی‌ها در <span dir="ltr">certs</span>، پوشهٔ <span dir="ltr">nginx</span> و فایل <span dir="ltr">compose.yml</span> را در پشتیبان رمزگذاری‌شده نگه دارید. کلید <span dir="ltr">master_key</span> را روی دیتابیس موجود عوض نکنید؛ کلیدهای پنل دیگر قابل رمزگشایی نخواهند بود.</p>
+<p style="text-align:right;direction:rtl">بازیابی باید با دیتابیس و secretهای همان نصب انجام شود. ابتدا آن را در محیط جداگانه آزمون کنید و پس از بازیابی، ورود ادمین، OTP، تنظیمات و یک ارسال واقعی را بررسی کنید. صرف وجود فایل بکاپ، سالم‌بودن بازیابی را اثبات نمی‌کند.</p>
+<h2 style="text-align:right;direction:rtl">۱۲ ارتقای نسخه</h2>
+<p style="text-align:right;direction:rtl">مسیر نصب فعال <span dir="ltr">/srv/relaygate</span> است؛ پوشه‌هایی مثل <span dir="ltr">/srv/relaygate-1.0.10</span> فقط منبع استخراج‌شدهٔ انتشارند. راهنمای هر انتشار را اجرا کنید. پیش از توقف سرویس، آرشیو جدید، بکاپ و مقدارهای IP، دامنه، پورت و allowlist فعلی را آماده داشته باشید.</p>
+<p style="text-align:right;direction:rtl">برای ارتقای کامل با نصب‌کننده، در بازهٔ توقف مجاز سرویس فعلی را متوقف کنید و نصب‌کنندهٔ نسخهٔ جدید را با همان مقدارهای قبلی اجرا کنید. پوشه‌های <span dir="ltr">data</span> و <span dir="ltr">secrets</span> را حذف نکنید. پورت مدیریت همان ۹۴۴۳ باقی بماند.</p>
+<p style="text-align:right;direction:rtl">فرمان <span dir="ltr">gatewayctl update</span> نسخهٔ جدید را دانلود نمی‌کند؛ فقط سورس موجود روی سرور را دوباره Build و اجرا می‌کند. پس از جایگزینی یا بازسازی کانتینرهای برنامه، Proxy را نیز Restart کنید تا آدرس داخلی سرویس‌ها تازه شود:</p>
+<ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo docker restart relaygate-proxy
+sudo gatewayctl status
+sudo gatewayctl health]]></ac:plain-text-body></ac:structured-macro>
+<p style="text-align:right;direction:rtl">در پایان ورود به GUI، مشاهدهٔ Providerها و Routeها، لاگ‌های قبلی و یک ارسال آزمایشی را بررسی کنید. برای نصب وصله‌ای ممکن است شمارهٔ نسخه در Health هنوز شمارهٔ قبلی باشد؛ ثبت فایل‌ها و وصلهٔ اعمال‌شده را نگه دارید.</p>
+</div>

@@ -1,0 +1,16 @@
+.env
+secrets/*
+!secrets/.gitignore
+certs/*
+!certs/.gitignore
+data/postgres/*
+!data/postgres/.gitignore
+backups/*
+!backups/.gitignore
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

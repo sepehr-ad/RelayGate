@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+INSTALL_DIR="/srv/relaygate"
+COMPOSE=(docker compose --project-directory "$INSTALL_DIR" -f "$INSTALL_DIR/compose.yml")
+
+[[ $EUID -eq 0 ]] || { echo "Run gatewayctl as root." >&2; exit 1; }
+[[ -f "$INSTALL_DIR/compose.yml" ]] || { echo "RelayGate is not installed in $INSTALL_DIR." >&2; exit 1; }
+
+case "${1:-help}" in
+  status) "${COMPOSE[@]}" ps ;;
+  start) "${COMPOSE[@]}" up -d ;;
+  stop) "${COMPOSE[@]}" stop ;;
+  restart) "${COMPOSE[@]}" restart ;;
+  logs) "${COMPOSE[@]}" logs --tail="${2:-200}" -f ;;
+  health)
+    "${COMPOSE[@]}" exec -T backend python -c \
+      "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read().decode())"
+    echo
+    ;;
+  backup)
+    BACKUP="$INSTALL_DIR/backups/relaygate-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+    "${COMPOSE[@]}" exec -T postgres pg_dump -U relaygate -d relaygate | gzip -9 > "$BACKUP"
+    chmod 600 "$BACKUP"
+    echo "$BACKUP"
+    ;;
+  diagnose) "$INSTALL_DIR/scripts/diagnose.sh" ;;
+  rebuild)
+    "${COMPOSE[@]}" build --pull
+    "${COMPOSE[@]}" up -d
+    ;;
+  update)
+    "${COMPOSE[@]}" build --pull
+    "${COMPOSE[@]}" up -d
+    ;;
+  *) echo "Usage: gatewayctl {status|start|stop|restart|logs [lines]|health|backup|diagnose|rebuild|update}" ;;
+esac
