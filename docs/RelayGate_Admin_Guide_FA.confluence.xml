@@ -106,7 +106,7 @@ cd /srv/relaygate-1.0.10]]></ac:plain-text-body></ac:structured-macro>
 <p style="text-align:right;direction:rtl">برای ورود اول، از IP مجاز مدیریت آدرس زیر را باز کنید؛ نام کاربری <span dir="ltr">admin</span> است. رمز اولیه را از خروجی پایان نصب بگیرید. اگر خروجی را ندارید، ادمین میزبان می‌تواند فایل <span dir="ltr">initial_admin_password</span> را بدون ارسال آن به دیگران بررسی کند:</p>
 <ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">text</ac:parameter><ac:plain-text-body><![CDATA[https://gateway.example.com:9443
 sudo cat /srv/relaygate/secrets/initial_admin_password]]></ac:plain-text-body></ac:structured-macro>
-<p style="text-align:right;direction:rtl">این فایل رمز آغازین را نگه می‌دارد؛ پس از تغییر رمز در GUI، فایل به‌طور خودکار رمز جدید را نشان نمی‌دهد. خود رمز آغازین در لاگ نصب نیز چاپ شده است؛ دسترسی به <span dir="ltr">/var/log/relaygate/</span> و خروجی نصب را محدود نگه دارید.</p>
+<p style="text-align:right;direction:rtl">این فایل رمز آغازین را نگه می‌دارد؛ پس از تغییر رمز در GUI، فایل به‌طور خودکار رمز جدید را نشان نمی‌دهد. رمز آغازین در لاگ نصب چاپ نمی‌شود. دسترسی به فایل رمز و خروجی نصب را محدود نگه دارید.</p>
 <p style="text-align:right;direction:rtl">در <span dir="ltr">Security</span> بخش <span dir="ltr">Administrator password</span>، رمز فعلی و یک رمز جدیدِ حداقل ۱۲ کاراکتری وارد کنید. سپس <span dir="ltr">Set up OTP</span> را بزنید، QR را با Authenticator اسکن کنید و کد شش‌رقمی را تأیید کنید. این OTP از نوع TOTP است و پیامک نیست.</p>
 <p style="text-align:right;direction:rtl">برای بررسی وضعیت پس از نصب و دیدن مرحلهٔ خطای احتمالی:</p>
 <ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[sudo gatewayctl status
@@ -119,19 +119,19 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
 <ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">text</ac:parameter><ac:plain-text-body><![CDATA[X-Gateway-Key: CLIENT_KEY]]></ac:plain-text-body></ac:structured-macro>
 <p style="text-align:right;direction:rtl">گزینهٔ <span dir="ltr">Rotate key</span> کلید قبلی را بلافاصله باطل می‌کند؛ پس کلید جدید را در سامانهٔ مبدا نیز جایگزین کنید. برای توقف موقت دسترسی، از <span dir="ltr">Edit</span> و غیرفعال‌کردن Client استفاده کنید.</p>
 <h2 style="text-align:right;direction:rtl">۵ تعریف پنل پیامک</h2>
-<p style="text-align:right;direction:rtl">در <span dir="ltr">Providers</span> گزینهٔ <span dir="ltr">Add provider</span> را بزنید. جدول زیر نمونهٔ Msgway بر اساس درخواست آزموده‌شده در این پروژه است. اعتبار کلید، شناسهٔ قالب و مجوز ارسال را در حساب خود پنل بررسی کنید.</p>
+<p style="text-align:right;direction:rtl">در <span dir="ltr">Providers</span> گزینهٔ <span dir="ltr">Add provider</span> را بزنید. جدول زیر نمونهٔ زیر برای یک سرویس‌دهندهٔ فرضی است. آدرس API، نام Header، معیار پاسخ و شناسهٔ قالب را مطابق مستندات ارائه‌دهندهٔ خود تنظیم کنید.</p>
 <table dir="rtl" style="direction:rtl;text-align:right"><tbody>
 <tr>
 <th><p style="text-align:right;direction:rtl">فیلد در GUI</p></th>
-<th><p style="text-align:right;direction:rtl">مقدار برای Msgway</p></th>
+<th><p style="text-align:right;direction:rtl">مقدار نمونه</p></th>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Name</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Example SMS provider</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Base URL</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://api.msgway.com</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://api.example.com</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">API credential</span></p></td>
@@ -186,11 +186,11 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Display name</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway template SMS</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Example template SMS</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Route slug</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">msgway-template-sms</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">notification-template</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Client</span></p></td>
@@ -198,7 +198,7 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">Provider</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">Msgway</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">Example SMS provider</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">HTTP method</span></p></td>
@@ -233,9 +233,9 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
 <p style="text-align:right;direction:rtl">در <span dir="ltr">Fixed values (JSON)</span> مقادیر ثابت این مسیر را قرار دهید:</p>
 <ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">json</ac:parameter><ac:plain-text-body><![CDATA[{
   "method": "sms",
-  "templateID": 22218
+  "templateID": 12345
 }]]></ac:plain-text-body></ac:structured-macro>
-<p style="text-align:right;direction:rtl">عدد <span dir="ltr">22218</span> شناسهٔ قالب مثال است؛ شناسهٔ قالب مجاز حساب خود را بگذارید. برای فیلدهای ثابت، Mapping هم‌نام تعریف نکنید؛ در نسخهٔ فعلی Mapping می‌تواند مقدار ثابت هم‌نام را بازنویسی کند.</p>
+<p style="text-align:right;direction:rtl">عدد <span dir="ltr">12345</span> شناسهٔ قالب مثال است؛ شناسهٔ قالب مجاز حساب خود را بگذارید. برای فیلدهای ثابت، Mapping هم‌نام تعریف نکنید؛ در نسخهٔ فعلی Mapping می‌تواند مقدار ثابت هم‌نام را بازنویسی کند.</p>
 <p style="text-align:right;direction:rtl">Mapping فقط نام فیلدهای سطح اول را تغییر می‌دهد. آرایهٔ <span dir="ltr">params</span> در JSON به‌صورت آرایه منتقل می‌شود. ترتیب اعضا باید با ترتیب پارامترهای قالب پیامک یکسان باشد. فیلد ورودیِ جاافتاده فقط در لاگ مشخص می‌شود؛ الزام وجود و نوع همهٔ فیلدها به‌صورت عمومی پیاده نشده است.</p>
 <h2 style="text-align:right;direction:rtl">۷ آزمون از n8n</h2>
 <p style="text-align:right;direction:rtl">یک Node از نوع <span dir="ltr">HTTP Request</span> بسازید. کلید داخلی Client را از Credential امن n8n تأمین کنید؛ API key پنل پیامک نباید در این Node قرار بگیرد.</p>
@@ -250,7 +250,7 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl"><span dir="ltr">URL</span></p></td>
-<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://gateway.example.com/v1/routes/msgway-template-sms</span></p></td>
+<td><p style="text-align:right;direction:rtl"><span dir="ltr">https://gateway.example.com/v1/routes/notification-template</span></p></td>
 </tr>
 <tr>
 <td><p style="text-align:right;direction:rtl">نام Header احراز هویت</p></td>
@@ -274,7 +274,7 @@ sudo gatewayctl diagnose]]></ac:plain-text-body></ac:structured-macro>
   "mobile": "+989121234567",
   "params": ["test", "1405/04/10", "30"]
 }]]></ac:plain-text-body></ac:structured-macro>
-<p style="text-align:right;direction:rtl">Node را یک بار اجرا کنید. در پاسخ موفقِ مثال Msgway باید <span dir="ltr">success</span> برابر <span dir="ltr">true</span>، مقدار <span dir="ltr">response_check</span> برابر <span dir="ltr">matched</span> و <span dir="ltr">provider_message_id</span> حاوی شناسهٔ مرجع پنل باشد. مقدار <span dir="ltr">request_id</span> را برای پیگیری در RelayGate نگه دارید.</p>
+<p style="text-align:right;direction:rtl">Node را یک بار اجرا کنید. در پاسخ موفقِ مثال Example SMS provider باید <span dir="ltr">success</span> برابر <span dir="ltr">true</span>، مقدار <span dir="ltr">response_check</span> برابر <span dir="ltr">matched</span> و <span dir="ltr">provider_message_id</span> حاوی شناسهٔ مرجع پنل باشد. مقدار <span dir="ltr">request_id</span> را برای پیگیری در RelayGate نگه دارید.</p>
 <p style="text-align:right;direction:rtl">موفقیت Gateway یعنی پاسخ پنل با معیار تعیین‌شده مطابق بوده است. رسیدن پیامک به گوشی را با شمارهٔ تست یا گزارش تحویل خود پنل بررسی کنید؛ HTTP 200 به‌تنهایی تحویل پیامک را ثابت نمی‌کند.</p>
 <h2 style="text-align:right;direction:rtl">۸ خواندن داشبورد و لاگ</h2>
 <p style="text-align:right;direction:rtl">در <span dir="ltr">Overview</span> بازهٔ ۲۴ ساعت، ۷ روز، ۳۰ روز یا <span dir="ltr">All time</span> را انتخاب کنید. شمارنده‌ها مربوط به همان بازه‌اند؛ جدول آخرین درخواست‌ها و صفحهٔ لاگ تاریخچهٔ بیشتری نشان می‌دهند. <span dir="ltr">All time</span> فقط سوابقی را شامل می‌شود که هنوز نگه‌داری شده‌اند. صفحه هر ۳۰ ثانیه تازه می‌شود؛ برای مشاهدهٔ فوری، <span dir="ltr">Refresh</span> را بزنید.</p>

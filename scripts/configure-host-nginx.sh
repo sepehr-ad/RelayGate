@@ -114,11 +114,11 @@ server {
     ssl_certificate $INSTALL_DIR/certs/tls.crt;
     ssl_certificate_key $INSTALL_DIR/certs/tls.key;
 
-    access_log /var/log/nginx/relaygate-access.log;
     error_log /var/log/nginx/relaygate-error.log warn;
     client_max_body_size 1m;
 
     location ^~ /v1/routes/ {
+        access_log off;
         proxy_pass https://$UPSTREAM_IP:$UPSTREAM_PORT;
         proxy_ssl_server_name on;
         proxy_ssl_name $GATEWAY_FQDN;

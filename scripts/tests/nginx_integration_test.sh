@@ -39,6 +39,7 @@ SITE="$SUCCESS_ROOT/nginx/sites-available/relaygate-gateway-example-com.conf"
 LINK="$SUCCESS_ROOT/nginx/sites-enabled/relaygate-gateway-example-com.conf"
 [[ -f "$SITE" && -L "$LINK" ]]
 grep -Fq "proxy_pass https://127.0.0.1:8443;" "$SITE"
+grep -Fq 'access_log off;' "$SITE"
 run_configurator "$SUCCESS_ROOT" >/dev/null
 
 # Existing unrelated domain owner must block installation.
