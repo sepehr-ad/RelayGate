@@ -343,10 +343,7 @@ umask 077
 [[ -s "$INSTALL_DIR/secrets/master_key" ]] || openssl rand -base64 32 | tr '+/' '-_' | tr -d '\n' > "$INSTALL_DIR/secrets/master_key"
 [[ -s "$INSTALL_DIR/secrets/session_secret" ]] || openssl rand -hex 48 > "$INSTALL_DIR/secrets/session_secret"
 if [[ ! -s "$INSTALL_DIR/secrets/initial_admin_password" ]]; then
-  ADMIN_PASSWORD=$(openssl rand -hex 16)
-  printf '%s' "$ADMIN_PASSWORD" > "$INSTALL_DIR/secrets/initial_admin_password"
-else
-  ADMIN_PASSWORD="(unchanged existing password)"
+  openssl rand -hex 16 > "$INSTALL_DIR/secrets/initial_admin_password"
 fi
 if ! getent group "$SECRETS_GROUP" >/dev/null; then
   groupadd --system "$SECRETS_GROUP"
@@ -506,7 +503,7 @@ echo "Management console: https://$GATEWAY_FQDN:$MANAGEMENT_HTTPS_PORT"
 echo "Management listener: $MANAGEMENT_BIND_IP:$MANAGEMENT_HTTPS_PORT"
 echo "Management allowlist: ${MANAGEMENT_ALLOWED[*]}"
 echo "Administrator: admin"
-echo "Initial password: $ADMIN_PASSWORD"
+echo "Initial password file: $INSTALL_DIR/secrets/initial_admin_password (root only)"
 echo "Change the password and enable authenticator OTP after first sign-in."
 if [[ "$DEPLOY_MODE" == "reverse-proxy" && $CONFIGURE_HOST_NGINX -eq 1 ]]; then
   echo "Host Nginx site: $HOST_NGINX_SITE"

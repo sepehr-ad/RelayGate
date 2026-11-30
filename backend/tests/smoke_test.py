@@ -75,10 +75,13 @@ async def check_provider_response():
     config = {"auth_type": "header", "auth_name": "apiKey", "auth_prefix": "", "static_headers": {}, "response_success_field": "status", "response_success_value": "success", "response_id_field": "referenceID"}
     route = SimpleNamespace(path="/send", method="POST", payload_format="json", fixed_values={"method": "sms", "templateID": 22218}, input_mapping={"mobile": "mobile", "params": "params"})
     data = {"mobile": "+989121234567", "params": ["example", "1405/04/10", "30"]}
-    with patch.object(GenericHttpAdapter, "validate_destination"), patch("app.adapters.generic_http.httpx.AsyncClient", side_effect=mock_client):
+    with patch.object(GenericHttpAdapter, "validate_destination", return_value="203.0.113.10"), patch("app.adapters.generic_http.httpx.AsyncClient", side_effect=mock_client):
         failure = await GenericHttpAdapter().execute(base_url="https://api.example.com", secret="provider-secret-value", provider_config=config, route=route, payload=data)
         accepted = await GenericHttpAdapter().execute(base_url="https://api.example.com", secret="provider-secret-value", provider_config=config, route=route, payload=data)
     assert failure.success is False and failure.provider_status == "200"
+    assert all(call.url.host == "203.0.113.10" for call in calls)
+    assert all(call.headers["Host"] == "api.example.com" for call in calls)
+    assert all(call.extensions["sni_hostname"] == "api.example.com" for call in calls)
     assert failure.error_code == "PROVIDER_RESPONSE_MISMATCH" and failure.response_check == "mismatch"
     assert accepted.success is True and accepted.provider_message_id == "ref-123"
     assert accepted.request_shape == {"mobile": "string", "params": "array[3]"}
@@ -87,6 +90,15 @@ async def check_provider_response():
 
 
 asyncio.run(check_provider_response())
+
+# The DNS answer is checked once and the connection uses that exact address.
+with patch("app.adapters.generic_http.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("127.0.0.1", 443))]):
+    try:
+        GenericHttpAdapter.validate_destination("https://api.example.com", {"allow_private": False})
+    except ValueError as exc:
+        assert "Private or reserved" in str(exc)
+    else:
+        raise AssertionError("A loopback provider destination was accepted")
 
 
 async def fake_execute(self, **kwargs):

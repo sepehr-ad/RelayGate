@@ -15,6 +15,8 @@ The security boundary assumes host root and unrestricted Docker administrators a
 
 Operational logs intentionally exclude raw provider credentials, client keys, OTP values and message bodies. Recipients are masked. Failed and successful login activity, secret replacement and client-key rotation appear in the audit log.
 
+The bootstrap password is stored in a root-readable file under "/srv/relaygate/secrets"; it is not printed in the installation log. Protect host Nginx logs as well, especially if a custom proxy is used with query or path credentials. Provider hostnames are resolved and checked against private address ranges before each request, and the connection uses the checked address. Enabling a private-network upstream is an explicit administrator decision.
+
 Before production:
 
 - Rotate any provider key previously visible in screenshots, tickets or chat.

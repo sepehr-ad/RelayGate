@@ -84,15 +84,20 @@ class GenericHttpAdapter:
             raise ValueError("Set both the success response field and expected value")
 
     @classmethod
-    def validate_destination(cls, base_url: str, provider_config: dict[str, Any]) -> None:
+    def validate_destination(cls, base_url: str, provider_config: dict[str, Any]) -> str:
         cls.validate_configuration(base_url, provider_config)
         parsed = urlparse(base_url)
         addresses = socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+        if not addresses:
+            raise ValueError("Provider hostname has no usable address")
         if not bool(provider_config.get("allow_private", False)):
             for item in addresses:
                 ip = ipaddress.ip_address(item[4][0])
                 if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
                     raise ValueError("Private or reserved upstream address is not allowed")
+        # Use the validated address for the actual connection. A second DNS
+        # lookup by the HTTP transport could otherwise resolve to a local IP.
+        return addresses[0][4][0]
 
     @staticmethod
     def build_url(base_url: str, path: str, secret: str, auth_type: str) -> str:
@@ -128,9 +133,11 @@ class GenericHttpAdapter:
         route: Any,
         payload: dict[str, Any],
     ) -> AdapterResult:
-        await asyncio.to_thread(self.validate_destination, base_url, provider_config)
+        address = await asyncio.to_thread(self.validate_destination, base_url, provider_config)
         auth_type = str(provider_config.get("auth_type", "header"))
         url = self.build_url(base_url, route.path, secret, auth_type)
+        parsed_url = httpx.URL(url)
+        destination = parsed_url.copy_with(host=address)
 
         outgoing: dict[str, Any] = dict(route.fixed_values or {})
         missing_fields = [incoming for incoming in (route.input_mapping or {}) if incoming not in payload]
@@ -140,6 +147,7 @@ class GenericHttpAdapter:
 
         headers = {"Accept": "application/json"}
         headers.update({str(name): str(value) for name, value in (provider_config.get("static_headers") or {}).items()})
+        headers["Host"] = parsed_url.netloc.decode("ascii")
         query: list[tuple[str, str]] = []
         if auth_type == "header":
             headers[str(provider_config.get("auth_name", "Authorization"))] = f"{provider_config.get('auth_prefix', 'Bearer ')}{secret}"
@@ -157,8 +165,10 @@ class GenericHttpAdapter:
             return AdapterResult(False, 500, error_code="INVALID_PAYLOAD_FORMAT")
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=False) as client:
-                response = await client.request(route.method, url, **request_kwargs)
+            async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=False, trust_env=False) as client:
+                response = await client.request(
+                    route.method, destination, extensions={"sni_hostname": parsed_url.host}, **request_kwargs
+                )
         except httpx.TimeoutException:
             return AdapterResult(False, 504, error_code="PROVIDER_TIMEOUT")
         except (httpx.RequestError, ValueError):
